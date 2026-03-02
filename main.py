@@ -30,7 +30,7 @@ def init_world() -> list:
 
 def create_block() -> list[tuple]:
     _block =  random.choice(BLOCKS)
-    _val = random.randint(1, 8) * 8# init new block with random hue
+    _val = random.randint(1, 8) * 32 # init new block with random hue
     _new_block = []
     for block in _block:
         _new_block.append((block[0], block[1], _val))
@@ -38,7 +38,7 @@ def create_block() -> list[tuple]:
 
 def rotate_active(active: list[tuple], world : list, dir : int) -> list[tuple]:
     x, y, h = zip(*active)
-    px= sum(x) / len(x)
+    px= sum(x) / len(x) #fix cutting of blocks!
     py = sum(y) / len(y)
     rotated_active = []
     for block in active:
@@ -48,9 +48,10 @@ def rotate_active(active: list[tuple], world : list, dir : int) -> list[tuple]:
         else:
             rx, ry = -ty, tx  # rotate ccw
         _rotated_active_pos = (int(rx + px), int(ry + py))
-        if _rotated_active_pos[0] <= 0 or _rotated_active_pos[0] >= WORLD_SIZE[0]:
+        print(_rotated_active_pos)
+        if _rotated_active_pos[0] < 0 or _rotated_active_pos[0] >= WORLD_SIZE[0]:
             return active
-        if _rotated_active_pos[1] <= 0 or _rotated_active_pos[1] >= WORLD_SIZE[1]:
+        if _rotated_active_pos[1] < 0 or _rotated_active_pos[1] >= WORLD_SIZE[1]:
             return active
         if world[_rotated_active_pos[0]][_rotated_active_pos[1]] != 0:
             return active
@@ -106,7 +107,7 @@ def run_game() -> None:
     running = True
 
     while running:
-        move_left, move_right, rotate_cw, rotate_ccw = False, False, False, False
+        move_left, move_right, rotate_cw, rotate_ccw, move_fall = False, False, False, False, False
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
@@ -122,9 +123,20 @@ def run_game() -> None:
                     rotate_cw = True
                 if event.key == pygame.K_DOWN:
                     rotate_ccw = True
+                if event.key == pygame.K_SPACE:
+                    move_fall = True
         # Game Logic
         frame_time = clock.tick(FPS)
         # move active based on input without the timer
+        if move_fall:
+            fall = True
+            while fall:
+                _down_active = move_active(active_element, world, (0, 1))
+                if _down_active != active_element:
+                    active_element = _down_active
+                else:
+                    fall = False
+            active_element = move_active(active_element, world, (0,1))
         if move_left:
             active_element = move_active(active_element, world ,(-1, 0))
         elif move_right:
