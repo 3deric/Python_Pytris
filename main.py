@@ -1,8 +1,8 @@
 import pygame
 import random
 
-SCREEN_SIZE : tuple = (800, 600) #screen size
-WORLD_SIZE : tuple = (20, 25) #game area size
+SCREEN_SIZE : tuple = (400, 600) #screen size
+WORLD_SIZE : tuple = (10, 25) #game area size
 WORLD_OFFSET : tuple = (50, 50) #visual offset of the game area relative to the game window
 PIXEL_SIZE : int = 20
 FPS : int = 60
@@ -38,8 +38,8 @@ def create_block() -> list[tuple]:
 
 def rotate_active(active: list[tuple], world : list, dir : int) -> list[tuple]:
     x, y, h = zip(*active)
-    px= sum(x) / len(x) #fix cutting of blocks!
-    py = sum(y) / len(y)
+    px = int(sum(x) / len(x))
+    py = int(sum(y) / len(y))
     rotated_active = []
     for block in active:
         tx, ty = block[0] - px, block[1] - py # translate to origin
@@ -48,7 +48,6 @@ def rotate_active(active: list[tuple], world : list, dir : int) -> list[tuple]:
         else:
             rx, ry = -ty, tx  # rotate ccw
         _rotated_active_pos = (int(rx + px), int(ry + py))
-        print(_rotated_active_pos)
         if _rotated_active_pos[0] < 0 or _rotated_active_pos[0] >= WORLD_SIZE[0]:
             return active
         if _rotated_active_pos[1] < 0 or _rotated_active_pos[1] >= WORLD_SIZE[1]:
@@ -70,8 +69,27 @@ def move_active(active : list[tuple], world: list, dir : tuple) -> list[tuple]:
     return _next_active
 
 def update_world(world : list, active : list[tuple]) -> list:
-    for block in active:
+    height_levels = []
+    for block in active: #add active blocks to the world
         world[block[0]][block[1]] = block[2]
+        height_levels.append(block[1])
+    _delete_rows = []
+    for y in range(min(height_levels), max(height_levels) + 1):
+        for x in range(WORLD_SIZE[0]):
+            if world[x][y] == 0:
+                break
+            elif world[x][y] > 0 and x == WORLD_SIZE[0] -1:
+                _delete_rows.append(y)
+    if len(_delete_rows) == 0:
+        return world
+    for x in range(WORLD_SIZE[0]):
+        _new_col = []
+        for i in range(len(_delete_rows)):
+            _new_col.append(0)
+        for y in range(WORLD_SIZE[1]):
+             if y not in _delete_rows:
+                _new_col.append(world[x][y])
+        world[x] = _new_col
     return world
 
 def draw_world(screen: pygame.Surface, world: list) -> None:
