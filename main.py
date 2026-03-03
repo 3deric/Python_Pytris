@@ -1,10 +1,13 @@
 import pygame
 import random
 
-SCREEN_SIZE : tuple = (400, 600) #screen size
-WORLD_SIZE : tuple = (10, 25) #game area size
+from pygame.constants import K_ESCAPE
+
+SCREEN_SIZE : tuple = (800, 1000) #screen size
+GRID = (120, 70, 100)
+WORLD_SIZE : tuple = (10, 22) #game area size
 WORLD_OFFSET : tuple = (50, 50) #visual offset of the game area relative to the game window
-PIXEL_SIZE : int = 20
+PIXEL_SIZE : int = 40
 FPS : int = 60
 BLOCKS : list[list[tuple]] =    [[(0,0), (1,0), (2,0), (3,0)],     # long
                                 [(0,0), (1,0), (1,1), (0,1)],      # block
@@ -28,11 +31,13 @@ def init_world() -> list:
             _world[x].append(0)
     return _world
 
-def create_block() -> list[tuple]:
+def create_block(world : list) -> list[tuple]:
     _block =  random.choice(BLOCKS)
     _val = random.randint(1, 8) * 32 # init new block with random hue
     _new_block = []
     for block in _block:
+        if world[block[0]][block[1]] != 0:
+            return [] #return empty array if world is already occupied -> game over
         _new_block.append((block[0], block[1], _val))
     return _new_block
 
@@ -92,6 +97,14 @@ def update_world(world : list, active : list[tuple]) -> list:
         world[x] = _new_col
     return world
 
+def draw_grid(screen: pygame.Surface):
+    for x in range(WORLD_SIZE[0]):
+        for y in range(WORLD_SIZE[1]):
+            pygame.draw.rect(screen, GRID, (x * PIXEL_SIZE + WORLD_OFFSET[0],
+                                              y * PIXEL_SIZE + WORLD_OFFSET[1],
+                                              PIXEL_SIZE,
+                                              PIXEL_SIZE), 1)
+
 def draw_world(screen: pygame.Surface, world: list) -> None:
     for x in range(WORLD_SIZE[0]):
         for y in range(WORLD_SIZE[1]):
@@ -121,18 +134,19 @@ def run_game() -> None:
     move_speed : int = 100  # auto movement speed
     # Simulation variables
     world = init_world()
-    active_element = create_block()
+    active_element = create_block(world)
     running = True
+    game_active = True
 
     while running:
         move_left, move_right, rotate_cw, rotate_ccw, move_fall = False, False, False, False, False
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                running = False
-            #game movement input
-            if event.type == pygame.QUIT:
-                done = True
-            if event.type == pygame.KEYDOWN:
+                return
+            elif event.type == pygame.KEYDOWN:
+                if event.key == K_ESCAPE:
+                    pygame.quit()
+                    return
                 if event.key == pygame.K_LEFT:
                     move_left = True
                 if event.key == pygame.K_RIGHT:
@@ -145,7 +159,8 @@ def run_game() -> None:
                     move_fall = True
         # Game Logic
         frame_time = clock.tick(FPS)
-        # move active based on input without the timer
+        if game_active == False:
+            continue
         if move_fall:
             fall = True
             while fall:
@@ -172,10 +187,14 @@ def run_game() -> None:
                 active_element = _down_active
             else:
                 update_world(world, active_element) # add active element to the world
-                active_element = create_block() # create new active element if last is placed
+                active_element = create_block(world) # create new active element if last is placed
+                if len(active_element) == 0:
+                    game_active = False
+                    # game over!
             move_timer = move_speed
 
         screen.fill('black')
+        draw_grid(screen)
         draw_world(screen, world)
         draw_active(screen, active_element)
 
