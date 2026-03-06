@@ -3,8 +3,9 @@ import random
 
 from pygame.constants import K_ESCAPE
 
-SCREEN_SIZE : tuple = (800, 1000) #screen size
-GRID = (120, 70, 100)
+SCREEN_SIZE : tuple = (500, 1000) #screen size
+COL_GRID = (120, 70, 100)
+COL_TEXT = (120, 70, 100)
 WORLD_SIZE : tuple = (10, 22) #game area size
 WORLD_OFFSET : tuple = (50, 50) #visual offset of the game area relative to the game window
 PIXEL_SIZE : int = 40
@@ -21,7 +22,9 @@ def setup_pygame(size: tuple, caption: str) -> tuple:
     screen = pygame.display.set_mode(size)
     clock = pygame.time.Clock()
     pygame.display.set_caption(caption)
-    return screen, clock
+    font = pygame.font.Font(None, 36)
+    score = 0
+    return screen, clock, score, font
 
 def init_world() -> list:
     _world = []
@@ -35,10 +38,11 @@ def create_block(world : list) -> list[tuple]:
     _block =  random.choice(BLOCKS)
     _val = random.randint(1, 8) * 32 # init new block with random hue
     _new_block = []
+    _center = int(WORLD_SIZE[0] / 3)
     for block in _block:
-        if world[block[0]][block[1]] != 0:
+        if world[block[0] + _center][block[1]] != 0:
             return [] #return empty array if world is already occupied -> game over
-        _new_block.append((block[0], block[1], _val))
+        _new_block.append((block[0] + _center, block[1], _val))
     return _new_block
 
 def rotate_active(active: list[tuple], world : list, dir : int) -> list[tuple]:
@@ -75,6 +79,8 @@ def move_active(active : list[tuple], world: list, dir : tuple) -> list[tuple]:
 
 def update_world(world : list, active : list[tuple]) -> list:
     height_levels = []
+    if len(active) == 0:
+        return
     for block in active: #add active blocks to the world
         world[block[0]][block[1]] = block[2]
         height_levels.append(block[1])
@@ -95,12 +101,14 @@ def update_world(world : list, active : list[tuple]) -> list:
              if y not in _delete_rows:
                 _new_col.append(world[x][y])
         world[x] = _new_col
+    global score
+    score += len(_delete_rows) * 100
     return world
 
 def draw_grid(screen: pygame.Surface):
     for x in range(WORLD_SIZE[0]):
         for y in range(WORLD_SIZE[1]):
-            pygame.draw.rect(screen, GRID, (x * PIXEL_SIZE + WORLD_OFFSET[0],
+            pygame.draw.rect(screen, COL_GRID, (x * PIXEL_SIZE + WORLD_OFFSET[0],
                                               y * PIXEL_SIZE + WORLD_OFFSET[1],
                                               PIXEL_SIZE,
                                               PIXEL_SIZE), 1)
@@ -127,9 +135,14 @@ def draw_active(screen: pygame.Surface, active: list[tuple]) -> None:
                                                   PIXEL_SIZE,
                                                   PIXEL_SIZE))
 
+def draw_ui(screen: pygame.Surface):
+    score_text = font.render(f"Score: {score}", True, COL_TEXT)
+    screen.blit(score_text, (10, 10))
+
 def run_game() -> None:
     # main simulation loop
-    screen, clock = setup_pygame(SCREEN_SIZE, 'Pytris')
+    global score, font
+    screen, clock, score, font = setup_pygame(SCREEN_SIZE, 'Pytris')
     move_timer : int = 0  # auto movement timer
     move_speed : int = 100  # auto movement speed
     # Simulation variables
@@ -160,16 +173,11 @@ def run_game() -> None:
         # Game Logic
         frame_time = clock.tick(FPS)
         if game_active == False:
+            if move_fall:
+                world = init_world()
+                score = 0
+                game_active = True
             continue
-        if move_fall:
-            fall = True
-            while fall:
-                _down_active = move_active(active_element, world, (0, 1))
-                if _down_active != active_element:
-                    active_element = _down_active
-                else:
-                    fall = False
-            active_element = move_active(active_element, world, (0,1))
         if move_left:
             active_element = move_active(active_element, world ,(-1, 0))
         elif move_right:
@@ -178,6 +186,16 @@ def run_game() -> None:
             active_element = rotate_active(active_element, world, 1)
         elif rotate_ccw:
             active_element = rotate_active(active_element, world, -1)
+        if move_fall:
+            fall = True
+            move_timer = 0
+            while fall:
+                _down_active = move_active(active_element, world, (0, 1))
+                if _down_active != active_element:
+                    active_element = _down_active
+                else:
+                    fall = False
+            active_element = move_active(active_element, world, (0,1))
         # move active element down by one field if timer expires
         if move_timer >= 0:
             move_timer -= frame_time
@@ -190,13 +208,13 @@ def run_game() -> None:
                 active_element = create_block(world) # create new active element if last is placed
                 if len(active_element) == 0:
                     game_active = False
-                    # game over!
             move_timer = move_speed
 
         screen.fill('black')
         draw_grid(screen)
         draw_world(screen, world)
         draw_active(screen, active_element)
+        draw_ui(screen)
 
         pygame.display.flip()
         clock.tick(FPS)

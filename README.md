@@ -1,6 +1,21 @@
 # PYTRIS
 A simple 'Tetris'-Clone in Python with PyGame.
 
+<img src="./preview.png">
+
+## Features
+    -Score Counter
+    -Blocks can be rotated
+    -Lines get deleted if they are full of blocks
+    -Blocks spawn in random colours
+    -Game restarts when space is pressed on 'Game Over'
+
+## Controls
+
+    -Space:         Blocks fall
+    -Left / Right:  Move Blocks
+    -Up / Down:     Rotate Blocks
+
 ## Function Documentation
 
 ### setup_pygame()
